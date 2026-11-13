@@ -44,7 +44,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
         run: |
           owner="$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')"
-          docker build -t "ghcr.io/$owner/finance-app-llmprocessor:$IMAGE_TAG" -f ./LLMProcessor.Dockerfile .
+          docker build -t "ghcr.io/$owner/finance-app-aianalytics:$IMAGE_TAG" -f ./AIAnalytics.Dockerfile .
       - name: Log in to GitHub Container Registry
         env:
           GHCR_PAT: ${{ secrets.GHCR_PAT }}
@@ -57,7 +57,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
         run: |
           owner="$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')"
-          docker push "ghcr.io/$owner/finance-app-llmprocessor:$IMAGE_TAG"
+          docker push "ghcr.io/$owner/finance-app-aianalytics:$IMAGE_TAG"
       - name: Trigger infrastructure deployment
         env:
           GH_TOKEN: ${{ secrets.GHCR_PAT }}
@@ -66,4 +66,4 @@ jobs:
           gh workflow run deploy.yml \
             -R Sziszka90/FinanceApp.Infrastructure.Azure \
             --ref main \
-            -f llmProcessorImageTag="$IMAGE_TAG"
+            -f aiAnalyticsImageTag="$IMAGE_TAG"

@@ -15,7 +15,7 @@ KEY_VAULT_URI_ENV: Final = "KEY_VAULT_URI"
 # Only secrets consumed by this service belong here. Keep Key Vault names aligned
 # with the variables documented in README.md.
 SECRET_ENVIRONMENT_MAPPING: Final = {
-    "llm-processor-api-token": "API_TOKEN",
+    "ai-analytics-api-token": "API_TOKEN",
     "openai-api-key": "OPENAI_API_KEY",
     "rabbitmq-password": "RABBITMQ_PASS",
 }

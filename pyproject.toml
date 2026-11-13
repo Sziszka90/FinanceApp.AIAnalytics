@@ -1,7 +1,7 @@
 [project]
-name = "finance-app-llm-processor"
+name = "finance-app-ai-analytics"
 version = "0.1.0"
-description = "LLM processor for the Finance App"
+description = "AI analytics for the Finance App"
 requires-python = ">=3.11,<3.15"
 dependencies = [
   "aio-pika",

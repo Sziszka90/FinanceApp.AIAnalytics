@@ -1,19 +1,19 @@
-# Finance App LLM Processor
+# Finance App AI Analytics
 
 A Python service that categorizes finance transactions with Azure OpenAI and exchanges jobs and results with the backend through RabbitMQ queues.
 
 ## Request flow
 
 ```text
-Backend -> request queue -> LLM processor -> result queue -> Backend
+Backend -> request queue -> AI analytics -> result queue -> Backend
                                   |                            |
                                   v                            v
                               Azure OpenAI             applies categories
 ```
 
-The backend publishes PDF imports to `financeapp.transactions.pdf.requests`. The processor submits the PDF to an Azure OpenAI vision capable deployment using the Responses API, requests strict statement JSON, and publishes the result to `financeapp.transactions.pdf.results`. The backend checks amounts against any statement totals, creates transactions, and then publishes the existing category matching request. PDF extraction requires a deployment that accepts PDF file input and structured outputs. PDFs are limited to 10 MB, and uploaded statement bytes travel through RabbitMQ; restrict broker access accordingly.
+The backend publishes PDF imports to `financeapp.transactions.pdf.requests`. The AI Analytics service submits the PDF to an Azure OpenAI vision capable deployment using the Responses API, requests strict statement JSON, and publishes the result to `financeapp.transactions.pdf.results`. The backend checks amounts against any statement totals, creates transactions, and then publishes the existing category matching request. PDF extraction requires a deployment that accepts PDF file input and structured outputs. PDFs are limited to 10 MB, and uploaded statement bytes travel through RabbitMQ; restrict broker access accordingly.
 
-The backend publishes matching jobs to `financeapp.transactions.match.requests`. The processor validates each job and publishes the transaction-to-category mapping in its result message on `financeapp.transactions.match.results`. The backend applies and saves those categories on the transactions. Backend result-processing failures are retried up to three times through a shared 10-second TTL retry queue; malformed or exhausted results are retained in `financeapp.transactions.match.results.dead` for inspection. Invalid request messages are routed to their respective dead letter queues.
+The backend publishes matching jobs to `financeapp.transactions.match.requests`. The AI Analytics service validates each job and publishes the transaction-to-category mapping in its result message on `financeapp.transactions.match.results`. The backend applies and saves those categories on the transactions. Backend result-processing failures are retried up to three times through a shared 10-second TTL retry queue; malformed or exhausted results are retained in `financeapp.transactions.match.results.dead` for inspection. Invalid request messages are routed to their respective dead letter queues.
 
 Producers publish directly to named queues through RabbitMQ's default exchange; there are no custom exchanges or bindings. `/wakeup` is a liveness endpoint.
 
@@ -45,7 +45,7 @@ The OpenAI key is read from `AZURE_OPENAI_API_KEY` or `OPENAI_API_KEY`. Set `AZU
 
 | Key Vault secret | Environment variable |
 | --- | --- |
-| `llm-processor-api-token` | `API_TOKEN` |
+| `ai-analytics-api-token` | `API_TOKEN` |
 | `openai-api-key` | `OPENAI_API_KEY` |
 | `rabbitmq-password` | `RABBITMQ_PASS` |
 
@@ -64,7 +64,7 @@ Runtime dependencies are declared in `pyproject.toml` and locked in `uv.lock`. D
 
 ## Deployment
 
-The service is containerized in `LLMProcessor.Dockerfile` and deployed to Azure Container Apps through the repository's GitHub Actions workflow. Configure the Container App managed identity for Key Vault access and provide the runtime settings above.
+The AI Analytics service is containerized in `AIAnalytics.Dockerfile` and deployed to Azure Container Apps through the repository's GitHub Actions workflow. The workflow publishes the `finance-app-aianalytics` image and passes its tag to the infrastructure workflow as `aiAnalyticsImageTag`. Configure the `ai-analytics-api-token` Key Vault secret and the Container App managed identity for runtime access.
 
 ## Related projects
 
