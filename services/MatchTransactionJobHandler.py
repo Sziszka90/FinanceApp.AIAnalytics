@@ -3,15 +3,15 @@ import logging
 from aio_pika.abc import AbstractIncomingMessage
 from pydantic import ValidationError
 
-from clients.abstraction.IRabbitMqClient import IRabbitMqClient
+from clients.protocols.rabbit_mq_client import RabbitMqClientProtocol
 from models.MatchTransactionJob import MatchTransactionJob
-from services.LLMService import LLMService
+from services.AgentService import AgentService
 from services.LoggerService import LoggerService
 from services.PromptService import PromptService
 
 
 class MatchTransactionJobHandler:
-    def __init__(self, rabbitmq_client: IRabbitMqClient) -> None:
+    def __init__(self, rabbitmq_client: RabbitMqClientProtocol) -> None:
         self.rabbitmq_client = rabbitmq_client
         self.logger = logging.getLogger(__name__)
 
@@ -25,12 +25,12 @@ class MatchTransactionJobHandler:
 
         async with message.process(requeue=True):
             logger = LoggerService()
-            llm_service = LLMService(
+            agent_service = AgentService(
                 rabbitmq_client=self.rabbitmq_client,
                 logger=logger,
                 prompt_service=PromptService(),
             )
-            await llm_service.match_transactions(
+            await agent_service.match_transactions(
                 correlation_id=job.correlation_id,
                 transaction_names=job.transaction_names,
                 transaction_group_names=job.transaction_group_names,

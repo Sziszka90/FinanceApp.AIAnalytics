@@ -7,13 +7,13 @@ from typing import Any
 
 import aio_pika
 
-from clients.abstraction.IRabbitMqClient import IRabbitMqClient
-from services.abstraction.ILoggerService import ILoggerService
+from clients.protocols.rabbit_mq_client import RabbitMqClientProtocol
+from services.protocols.logger import LoggerProtocol
 from config.settings import get_settings
 
 
-class RabbitMqClient(IRabbitMqClient):
-    def __init__(self, logger: ILoggerService):
+class RabbitMqClient(RabbitMqClientProtocol):
+    def __init__(self, logger: LoggerProtocol):
         self.logger = logger
         self.connection = None
         self.channel = None
@@ -29,7 +29,7 @@ class RabbitMqClient(IRabbitMqClient):
                 config_file, object_hook=lambda value: SimpleNamespace(**value)
             )
 
-    async def initialize_async(self, max_retries: int = 5, base_wait: int = 5):
+    async def initialize(self, max_retries: int = 5, base_wait: int = 5) -> tuple[Any, Any]:
         if self.connection and not self.connection.is_closed:
             return self.connection, self.channel
 
@@ -105,7 +105,7 @@ class RabbitMqClient(IRabbitMqClient):
 
         raise ConnectionError("Could not connect to RabbitMQ after retries")
 
-    async def publish_to_queue_async(
+    async def publish_to_queue(
         self,
         queue_name: str,
         message: dict[str, Any],
@@ -115,7 +115,7 @@ class RabbitMqClient(IRabbitMqClient):
     ) -> None:
         for attempt in range(1, max_retries + 1):
             try:
-                await self.initialize_async()
+                await self.initialize()
                 await self.channel.default_exchange.publish(
                     aio_pika.Message(
                         body=json.dumps(message).encode(),
@@ -143,18 +143,18 @@ class RabbitMqClient(IRabbitMqClient):
 
         raise ConnectionError("Could not publish RabbitMQ message after retries")
 
-    async def consume_async(
+    async def consume(
         self,
         queue_name: str,
         callback: Callable[[Any], Awaitable[None]],
     ) -> None:
-        await self.initialize_async()
+        await self.initialize()
         queue = await self.channel.get_queue(queue_name)
         await self.channel.set_qos(prefetch_count=1)
         await queue.consume(callback, no_ack=False)
         self.logger.info("Consuming RabbitMQ queue %s", queue_name)
 
-    async def close_async(self) -> None:
+    async def close(self) -> None:
         if self.connection is not None and not self.connection.is_closed:
             await self.connection.close()
         self.connection = None

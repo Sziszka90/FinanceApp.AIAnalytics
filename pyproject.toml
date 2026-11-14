@@ -9,7 +9,7 @@ dependencies = [
   "azure-keyvault-secrets",
   "fastapi",
   "httpx[socks]",
-  "langchain",
+  "langchain[mcp]>=1.4.0",
   "langchain-core",
   "langchain-openai",
   "langgraph",

@@ -1,7 +1,7 @@
 import logging
-from services.abstraction.ILoggerService import ILoggerService
+from services.protocols.logger import LoggerProtocol
 
-class LoggerService(ILoggerService):
+class LoggerService(LoggerProtocol):
   def __init__(self, name=__name__):
     self.logger = logging.getLogger(name)
     if not self.logger.hasHandlers():

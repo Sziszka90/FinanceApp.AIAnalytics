@@ -8,10 +8,10 @@ from aio_pika.abc import AbstractIncomingMessage
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field, ValidationError
 
-from clients.abstraction.IRabbitMqClient import IRabbitMqClient
+from clients.protocols.rabbit_mq_client import RabbitMqClientProtocol
 from config.settings import get_settings
 from models.PdfImportJob import PdfImportJob
-from services.abstraction.IPromptService import IPromptService
+from services.protocols.prompt_service import PromptServiceProtocol
 
 
 NULLABLE_DECIMAL = {"anyOf": [{"type": "string"}, {"type": "null"}]}
@@ -133,8 +133,8 @@ def validate_statement_for_import(statement: PdfStatement) -> None:
 class PdfImportJobHandler:
     def __init__(
         self,
-        rabbitmq_client: IRabbitMqClient,
-        prompt_service: IPromptService,
+        rabbitmq_client: RabbitMqClientProtocol,
+        prompt_service: PromptServiceProtocol,
     ) -> None:
         self.rabbitmq_client = rabbitmq_client
         self.prompt_service = prompt_service
@@ -153,7 +153,7 @@ class PdfImportJobHandler:
             retry_queue = f"{self.rabbitmq_client.rabbitmq_config.RabbitMqSettings.PdfRequestQueue}.retry"
             retry_count = self._get_retry_count(message.headers)
             try:
-                await self.rabbitmq_client.publish_to_queue_async(result_queue, {
+                await self.rabbitmq_client.publish_to_queue(result_queue, {
                     "correlation_id": job.correlation_id,
                     "user_id": job.user_id,
                     "status": "processing",
@@ -209,7 +209,7 @@ class PdfImportJobHandler:
 
                 result = {"correlation_id": job.correlation_id, "user_id": job.user_id,
                           "success": True, "data": statement_data}
-                await self.rabbitmq_client.publish_to_queue_async(result_queue, result)
+                await self.rabbitmq_client.publish_to_queue(result_queue, result)
                 self.logger.info("Extracted %s transactions for PDF import %s",
                                  len(statement.transactions), job.correlation_id)
             except Exception as error:
@@ -218,7 +218,7 @@ class PdfImportJobHandler:
                                   job.correlation_id, attempt_number, MAX_PDF_PROCESSING_ATTEMPTS,
                                   type(error).__name__, error)
                 if attempt_number < MAX_PDF_PROCESSING_ATTEMPTS:
-                    await self.rabbitmq_client.publish_to_queue_async(
+                    await self.rabbitmq_client.publish_to_queue(
                         retry_queue,
                         job.model_dump(mode="json"),
                         headers={PDF_RETRY_COUNT_HEADER: retry_count + 1},
@@ -227,7 +227,7 @@ class PdfImportJobHandler:
                                      attempt_number + 1, MAX_PDF_PROCESSING_ATTEMPTS, job.correlation_id)
                     return
 
-                await self.rabbitmq_client.publish_to_queue_async(result_queue, {
+                await self.rabbitmq_client.publish_to_queue(result_queue, {
                     "correlation_id": job.correlation_id,
                     "user_id": job.user_id,
                     "success": False,

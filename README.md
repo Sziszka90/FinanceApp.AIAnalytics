@@ -15,7 +15,18 @@ The backend publishes PDF imports to `financeapp.transactions.pdf.requests`. The
 
 The backend publishes matching jobs to `financeapp.transactions.match.requests`. The AI Analytics service validates each job and publishes the transaction-to-category mapping in its result message on `financeapp.transactions.match.results`. The backend applies and saves those categories on the transactions. Backend result-processing failures are retried up to three times through a shared 10-second TTL retry queue; malformed or exhausted results are retained in `financeapp.transactions.match.results.dead` for inspection. Invalid request messages are routed to their respective dead letter queues.
 
-Producers publish directly to named queues through RabbitMQ's default exchange; there are no custom exchanges or bindings. `/wakeup` is a liveness endpoint.
+For monthly analysis, the frontend calls the authenticated backend endpoint `POST /api/v1/transactions/monthly-insights`. The backend calls AIAnalytics with its service token and forwards the authenticated user's access token in the `X-Backend-User-Token` header. AIAnalytics uses the user token to call the backend's read-only MCP tools and returns up to three insight cards.
+
+```http
+POST /aianalytics/monthly-insights
+Authorization: Bearer <AI Analytics service token>
+X-Backend-User-Token: <FinanceApp user access token>
+Content-Type: application/json
+
+{"year": 2026, "month": 11, "lookbackMonths": 6}
+```
+
+Configure `MCP_API_BASE_URL` with the backend MCP endpoint URL, including `/api/v1/mcp`. For local development, use `http://localhost:65029/api/v1/mcp`; AppHost sets this automatically. Producers publish directly to named queues through RabbitMQ's default exchange; there are no custom exchanges or bindings. `/wakeup` is a liveness endpoint.
 
 ## Run locally
 
@@ -27,12 +38,14 @@ uv pip install --python .venv/bin/python -r requirements-dev.txt
 cp .env.example .env.local
 ```
 
-Set local values in `.env.local`. Leave `KEY_VAULT_URI` empty to use local secrets without Azure Key Vault. If Key Vault is enabled, sign in with an Azure developer credential and grant the identity access to the configured vault. The service also needs reachable RabbitMQ and Azure OpenAI endpoints.
+Set local values in `.env.local`. Leave `KEY_VAULT_URI` empty to use local secrets without Azure Key Vault. If Key Vault is enabled, sign in with an Azure developer credential and grant the identity access to the configured vault. The service also needs Azure OpenAI. RabbitMQ is required for PDF import and transaction matching; set `RABBITMQ_ENABLED=false` to run HTTP analytics endpoints without local RabbitMQ.
+
+Set `CORS_ALLOWED_ORIGINS` to the comma-separated frontend origins allowed to call AIAnalytics. Local development defaults to `http://localhost:4200` and `http://127.0.0.1:4200`.
 
 Start the service with the local environment file explicitly loaded:
 
 ```bash
-uv run --env-file .env.local --no-sync uvicorn main:app --host 127.0.0.1 --port 8000
+uv run --env-file .env.local --no-sync python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 The production image includes the tracked `.env.production` file for non-secret settings and loads it when the container starts. Secrets are read from Azure Key Vault using `DefaultAzureCredential`; the Container App's managed identity needs the **Key Vault Secrets User** role. Azure supplies `AZURE_CLIENT_ID` so the SDK selects the user-assigned identity.

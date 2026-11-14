@@ -1,12 +1,12 @@
 import secrets
 from fastapi import HTTPException, status
 from fastapi.params import Header
-from services.abstraction.ILoggerService import ILoggerService
-from services.abstraction.ITokenService import ITokenService
+from services.protocols.logger import LoggerProtocol
+from services.protocols.token_service import TokenServiceProtocol
 from config.settings import get_settings
 
-class TokenService(ITokenService):
-  def __init__(self, logger: ILoggerService):
+class TokenService(TokenServiceProtocol):
+  def __init__(self, logger: LoggerProtocol):
     settings = get_settings()
     self.api_token = settings.api_token
     self.logger = logger

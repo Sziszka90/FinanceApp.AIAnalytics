@@ -1,15 +1,23 @@
 from contextlib import asynccontextmanager
+import os
+import secrets
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from config.settings import load_settings
+from config.settings import get_settings, load_settings
 from dependencies.global_exception_handler import global_exception_handler
 from di.dependencies import get_rabbitmq_client
 from services.MatchTransactionJobHandler import MatchTransactionJobHandler
 from services.PdfImportJobHandler import PdfImportJobHandler
 from services.PromptService import PromptService
-from services.LLMService import validate_azure_openai_configuration
+from services.AgentService import AgentService, validate_azure_openai_configuration
+from services.LoggerService import LoggerService
+from services.MonthlyInsightsService import MonthlyInsightsService
+from models.MonthlyInsightsRequest import MonthlyInsightsRequest
+from models.MonthlyInsightsResponse import MonthlyInsightsResponse
 
 
 @asynccontextmanager
@@ -18,26 +26,73 @@ async def lifespan(app: FastAPI):
     load_settings()
     validate_azure_openai_configuration()
     rabbitmq_client = get_rabbitmq_client()
+    rabbitmq_enabled = get_settings().rabbitmq_enabled
     try:
-        await rabbitmq_client.initialize_async()
-        queue_name = rabbitmq_client.rabbitmq_config.RabbitMqSettings.RequestQueue
-        job_handler = MatchTransactionJobHandler(rabbitmq_client)
-        await rabbitmq_client.consume_async(queue_name, job_handler.handle)
-        pdf_queue = rabbitmq_client.rabbitmq_config.RabbitMqSettings.PdfRequestQueue
-        await rabbitmq_client.consume_async(
-            pdf_queue,
-            PdfImportJobHandler(rabbitmq_client, PromptService()).handle,
-        )
+        if rabbitmq_enabled:
+            await rabbitmq_client.initialize()
+            queue_name = rabbitmq_client.rabbitmq_config.RabbitMqSettings.RequestQueue
+            job_handler = MatchTransactionJobHandler(rabbitmq_client)
+            await rabbitmq_client.consume(queue_name, job_handler.handle)
+            pdf_queue = rabbitmq_client.rabbitmq_config.RabbitMqSettings.PdfRequestQueue
+            await rabbitmq_client.consume(
+                pdf_queue,
+                PdfImportJobHandler(rabbitmq_client, PromptService()).handle,
+            )
+        else:
+            LoggerService().warning(
+                "RabbitMQ is disabled; transaction matching and PDF import consumers are not started"
+            )
         yield
     # SHUTDOWN
     finally:
-        await rabbitmq_client.close_async()
+        if rabbitmq_enabled:
+            await rabbitmq_client.close()
 
 
 app = FastAPI(lifespan=lifespan)
+cors_allowed_origins = tuple(
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:4200,http://127.0.0.1:4200",
+    ).split(",")
+    if origin.strip()
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=list(cors_allowed_origins),
+    allow_methods=["POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Backend-User-Token"],
+)
 app.add_exception_handler(Exception, global_exception_handler)
+user_bearer = HTTPBearer()
 
 
 @app.post("/wakeup")
 async def wakeup() -> JSONResponse:
     return JSONResponse(content={"status": "success", "message": "Service is up"})
+
+
+@app.post("/aianalytics/monthly-insights", response_model=MonthlyInsightsResponse)
+async def generate_monthly_insights(
+    request: MonthlyInsightsRequest,
+    credentials: HTTPAuthorizationCredentials = Depends(user_bearer),
+    backend_user_token: str = Header(alias="X-Backend-User-Token"),
+) -> MonthlyInsightsResponse:
+    configured_api_token = get_settings().api_token
+    if not configured_api_token:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI Analytics authentication is not configured.",
+        )
+    if not secrets.compare_digest(credentials.credentials, configured_api_token):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid AI Analytics token.")
+
+    service = MonthlyInsightsService(
+        AgentService(
+            rabbitmq_client=get_rabbitmq_client(),
+            logger=LoggerService(),
+            prompt_service=PromptService(),
+        )
+    )
+    return await service.generate(request, backend_user_token)

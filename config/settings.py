@@ -32,6 +32,7 @@ class Settings:
     openai_api_key: str | None = None
     mcp_api_base_url: str | None = None
     api_token: str | None = None
+    rabbitmq_enabled: bool = True
     rabbitmq_host: str = "localhost"
     rabbitmq_port: int = 5672
     rabbitmq_user: str = "guest"
@@ -46,6 +47,10 @@ class Settings:
         except ValueError as error:
             raise ValueError("RABBITMQ_PORT must be an integer") from error
 
+        rabbitmq_enabled_value = (values.get("RABBITMQ_ENABLED") or "true").strip().lower()
+        if rabbitmq_enabled_value not in {"true", "false"}:
+            raise ValueError("RABBITMQ_ENABLED must be 'true' or 'false'")
+
         return cls(
             key_vault_uri=values.get("KEY_VAULT_URI"),
             azure_openai_endpoint=values.get("AZURE_OPENAI_ENDPOINT"),
@@ -56,6 +61,7 @@ class Settings:
             openai_api_key=values.get("OPENAI_API_KEY"),
             mcp_api_base_url=values.get("MCP_API_BASE_URL"),
             api_token=values.get("API_TOKEN"),
+            rabbitmq_enabled=rabbitmq_enabled_value == "true",
             rabbitmq_host=values.get("RABBITMQ_HOST") or "localhost",
             rabbitmq_port=rabbitmq_port,
             rabbitmq_user=values.get("RABBITMQ_USER") or "guest",
