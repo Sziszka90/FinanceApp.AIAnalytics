@@ -17,6 +17,28 @@ The backend publishes matching jobs to `financeapp.transactions.match.requests`.
 
 For monthly analysis, the frontend calls the authenticated backend endpoint `POST /api/v1/transactions/monthly-insights`. The backend calls AIAnalytics with its service token and forwards the authenticated user's access token in the `X-Backend-User-Token` header. AIAnalytics uses the user token to call the backend's read-only MCP tools and returns up to three insight cards.
 
+```mermaid
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant Backend as Backend API and MCP
+    participant AI as AIAnalytics agent
+    participant Model as Azure OpenAI
+
+    User->>Frontend: Select month
+    Frontend->>Backend: Request monthly insights (session cookie)
+    Backend->>AI: Request insights (service token + user token)
+    AI->>Model: Select transaction tool
+    Model-->>AI: Tool call arguments
+    AI->>Backend: MCP request (user token)
+    Backend-->>AI: Monthly transaction context
+    AI->>Model: Create evidence-based insight cards
+    Model-->>AI: Up to three insight cards
+    AI-->>Backend: Monthly insights response
+    Backend-->>Frontend: Monthly insights response
+    Frontend-->>User: Display insight cards
+```
+
 ```http
 POST /aianalytics/monthly-insights
 Authorization: Bearer <AI Analytics service token>
