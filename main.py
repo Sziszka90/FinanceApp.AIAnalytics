@@ -10,12 +10,14 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from config.settings import get_settings, load_settings
 from dependencies.global_exception_handler import global_exception_handler
 from di.dependencies import get_rabbitmq_client
-from services.MatchTransactionJobHandler import MatchTransactionJobHandler
-from services.PdfImportJobHandler import PdfImportJobHandler
-from services.PromptService import PromptService
-from services.AgentService import AgentService, validate_azure_openai_configuration
+from services.transaction_matching.transaction_job_handler import TransactionJobHandler
+from services.pdf.import_handler import PdfImportJobHandler
+from agents.pdf_repair_agent import PdfStatementRepairAgent
+from agents.prompts import PromptService
+from agents.agent_factory import validate_azure_openai_configuration
+from agents.monthly_insights_agent import MonthlyInsightsAgent
 from services.LoggerService import LoggerService
-from services.MonthlyInsightsService import MonthlyInsightsService
+from services.insights.monthly_service import MonthlyInsightsService
 from models.MonthlyInsightsRequest import MonthlyInsightsRequest
 from models.MonthlyInsightsResponse import MonthlyInsightsResponse
 
@@ -31,12 +33,16 @@ async def lifespan(app: FastAPI):
         if rabbitmq_enabled:
             await rabbitmq_client.initialize()
             queue_name = rabbitmq_client.rabbitmq_config.RabbitMqSettings.RequestQueue
-            job_handler = MatchTransactionJobHandler(rabbitmq_client)
+            job_handler = TransactionJobHandler(rabbitmq_client)
             await rabbitmq_client.consume(queue_name, job_handler.handle)
             pdf_queue = rabbitmq_client.rabbitmq_config.RabbitMqSettings.PdfRequestQueue
             await rabbitmq_client.consume(
                 pdf_queue,
-                PdfImportJobHandler(rabbitmq_client, PromptService()).handle,
+                PdfImportJobHandler(
+                    rabbitmq_client,
+                    PromptService(),
+                    PdfStatementRepairAgent(),
+                ).handle,
             )
         else:
             LoggerService().warning(
@@ -88,11 +94,5 @@ async def generate_monthly_insights(
     if not secrets.compare_digest(credentials.credentials, configured_api_token):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid AI Analytics token.")
 
-    service = MonthlyInsightsService(
-        AgentService(
-            rabbitmq_client=get_rabbitmq_client(),
-            logger=LoggerService(),
-            prompt_service=PromptService(),
-        )
-    )
+    service = MonthlyInsightsService(MonthlyInsightsAgent(PromptService()))
     return await service.generate(request, backend_user_token)

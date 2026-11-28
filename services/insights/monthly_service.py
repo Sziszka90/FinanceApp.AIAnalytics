@@ -8,7 +8,7 @@ from langchain_core.tools import BaseTool
 from config.settings import get_settings
 from models.MonthlyInsightsRequest import MonthlyInsightsRequest
 from models.MonthlyInsightsResponse import MonthlyInsightsResponse
-from services.protocols.agent_service import AgentServiceProtocol
+from services.protocols.monthly_insights_agent import MonthlyInsightsAgentProtocol
 
 
 class MonthlyInsightsService:
@@ -17,8 +17,8 @@ class MonthlyInsightsService:
         "get_top_transaction_groups",
     }
 
-    def __init__(self, agent_service: AgentServiceProtocol) -> None:
-        self.agent_service = agent_service
+    def __init__(self, agent: MonthlyInsightsAgentProtocol) -> None:
+        self.agent = agent
         self.logger = logging.getLogger(__name__)
 
     async def generate(
@@ -50,7 +50,7 @@ class MonthlyInsightsService:
                         detail="Monthly transaction analysis is temporarily unavailable.",
                     )
 
-                content = await self.agent_service.generate_monthly_insights(request, tools)
+                content = await self.agent.generate(request, tools)
 
                 return MonthlyInsightsResponse(
                     year=request.year,

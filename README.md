@@ -11,7 +11,7 @@ Backend -> request queue -> AI analytics -> result queue -> Backend
                               Azure OpenAI             applies categories
 ```
 
-The backend publishes PDF imports to `financeapp.transactions.pdf.requests`. The AI Analytics service submits the PDF to an Azure OpenAI vision capable deployment using the Responses API, requests strict statement JSON, and publishes the result to `financeapp.transactions.pdf.results`. The backend checks amounts against any statement totals, creates transactions, and then publishes the existing category matching request. PDF extraction requires a deployment that accepts PDF file input and structured outputs. PDFs are limited to 10 MB, and uploaded statement bytes travel through RabbitMQ; restrict broker access accordingly.
+The backend publishes PDF imports to `financeapp.transactions.pdf.requests`. AIAnalytics submits the PDF to an Azure OpenAI vision capable deployment using the Responses API and requests strict statement JSON. It checks extracted debit and credit totals against the transaction rows and reconciles opening and closing balances when those values are present. If validation fails, a bounded LangChain agent receives the discrepancies and decides how to focus a re-read of the original PDF. Its extraction tool validates every candidate and returns the latest issues to the agent, which can make up to two targeted repair attempts. AIAnalytics publishes only a validated result to `financeapp.transactions.pdf.results`; if repair fails, the import returns an error rather than retrying the same inconsistent extraction through RabbitMQ. Transient processing failures continue to use the existing three-attempt queue retry. PDF extraction requires a deployment that accepts PDF file input and structured outputs. PDFs are limited to 10 MB, and uploaded statement bytes travel through RabbitMQ; restrict broker access accordingly. The reconciliation check detects inconsistencies among extracted values; it cannot independently confirm that all values were read correctly from the PDF.
 
 The backend publishes matching jobs to `financeapp.transactions.match.requests`. The AI Analytics service validates each job and publishes the transaction-to-category mapping in its result message on `financeapp.transactions.match.results`. The backend applies and saves those categories on the transactions. Backend result-processing failures are retried up to three times through a shared 10-second TTL retry queue; malformed or exhausted results are retained in `financeapp.transactions.match.results.dead` for inspection. Invalid request messages are routed to their respective dead letter queues.
 
@@ -49,6 +49,13 @@ Content-Type: application/json
 ```
 
 Configure `MCP_API_BASE_URL` with the backend MCP endpoint URL, including `/api/v1/mcp`. For local development, use `http://localhost:65029/api/v1/mcp`; AppHost sets this automatically. Producers publish directly to named queues through RabbitMQ's default exchange; there are no custom exchanges or bindings. `/wakeup` is a liveness endpoint.
+
+## Code layout
+
+- `agents/agent_factory.py` creates the Azure model and new LangChain agents with prompt caching settings.
+- `agents/transaction_matching_agent.py`, `monthly_insights_agent.py`, and `pdf_repair_agent.py` each run one model workflow. PDF repair's callable tool lives in `agents/tools/pdf_retry.py`.
+- `services/transaction_matching/transaction_job_handler.py` owns the matching queue message and publishes its result. `services/insights/monthly_service.py` obtains MCP tools and shapes the HTTP response.
+- `services/pdf/` handles PDF queue messages, extraction, formatting, and validation. `agents/prompts/` stores prompts by feature; `agents/prompts/service.py` exposes them through `PromptService`.
 
 ## Run locally
 
