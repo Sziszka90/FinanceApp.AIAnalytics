@@ -1,6 +1,7 @@
 from agents.prompts.monthly_insights import MONTHLY_INSIGHTS_SYSTEM_PROMPT
 from agents.prompts.pdf_import import PDF_IMPORT_SYSTEM_PROMPT, build_pdf_import_user_prompt
 from agents.prompts.pdf_repair import PDF_REPAIR_SYSTEM_PROMPT
+from agents.prompts.purchase_planning import PURCHASE_PLANNING_SYSTEM_PROMPT
 from agents.prompts.transaction_matching import build_transaction_matching_prompt
 from services.protocols.prompt_service import PromptServiceProtocol
 
@@ -34,3 +35,6 @@ class PromptService(PromptServiceProtocol):
 
     def get_monthly_insights_system_prompt(self) -> str:
         return MONTHLY_INSIGHTS_SYSTEM_PROMPT
+
+    def get_purchase_planning_system_prompt(self) -> str:
+        return PURCHASE_PLANNING_SYSTEM_PROMPT

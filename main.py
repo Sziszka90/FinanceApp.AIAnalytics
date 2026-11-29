@@ -20,6 +20,8 @@ from services.LoggerService import LoggerService
 from services.insights.monthly_service import MonthlyInsightsService
 from models.MonthlyInsightsRequest import MonthlyInsightsRequest
 from models.MonthlyInsightsResponse import MonthlyInsightsResponse
+from models.PurchasePlan import PurchasePlanRequest, PurchasePlanResponse
+from services.planning.purchase_service import PurchasePlanningService
 
 
 @asynccontextmanager
@@ -96,3 +98,17 @@ async def generate_monthly_insights(
 
     service = MonthlyInsightsService(MonthlyInsightsAgent(PromptService()))
     return await service.generate(request, backend_user_token)
+
+
+@app.post("/aianalytics/purchase-plan", response_model=PurchasePlanResponse)
+async def generate_purchase_plan(
+    request: PurchasePlanRequest,
+    credentials: HTTPAuthorizationCredentials = Depends(user_bearer),
+    backend_user_token: str = Header(alias="X-Backend-User-Token"),
+) -> PurchasePlanResponse:
+    configured_api_token = get_settings().api_token
+    if not configured_api_token:
+        raise HTTPException(status_code=503, detail="AI Analytics authentication is not configured.")
+    if not secrets.compare_digest(credentials.credentials, configured_api_token):
+        raise HTTPException(status_code=401, detail="Invalid AI Analytics token.")
+    return await PurchasePlanningService().generate(request, backend_user_token)
