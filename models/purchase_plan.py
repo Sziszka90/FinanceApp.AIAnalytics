@@ -10,7 +10,7 @@ def camel(name: str) -> str:
 
 class PurchasePlanRequest(BaseModel):
     item: str = Field(min_length=1, max_length=120)
-    price: float = Field(gt=0, le=999_999_999)
+    price: float = Field(gt=0, le=999_999_999_999.99)
     currency: str = Field(pattern='^(EUR|USD|GBP|HUF)$')
     purchase_date: date
     model_config = ConfigDict(alias_generator=camel, populate_by_name=True)
