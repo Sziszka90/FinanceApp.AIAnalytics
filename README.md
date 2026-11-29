@@ -52,8 +52,8 @@ Configure `MCP_API_BASE_URL` with the backend MCP endpoint URL, including `/api/
 
 ## Code layout
 
-- `agents/agent_factory.py` creates the Azure model and new LangChain agents with prompt caching settings.
-- `agents/transaction_matching_agent.py`, `monthly_insights_agent.py`, and `pdf_repair_agent.py` each run one model workflow. PDF repair's callable tool lives in `agents/tools/pdf_retry.py`.
+- `factories/agent_factory.py` creates Azure model clients and LangChain agents with prompt caching settings.
+- `agents/transaction_matching_agent.py`, `monthly_insights_agent.py`, and `pdf_repair_agent.py` each run one model workflow. PDF extraction validation's callable tool lives in `agents/tools/pdf_extraction_validator.py`.
 - `services/transaction_matching/transaction_job_handler.py` owns the matching queue message and publishes its result. `services/insights/monthly_service.py` obtains MCP tools and shapes the HTTP response.
 - `services/pdf/` handles PDF queue messages, extraction, formatting, and validation. `agents/prompts/` stores prompts by feature; `agents/prompts/service.py` exposes them through `PromptService`.
 

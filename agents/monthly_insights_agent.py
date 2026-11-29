@@ -2,9 +2,9 @@ from typing import Any
 
 from langchain_core.tools import BaseTool
 
-from models.MonthlyInsightsRequest import MonthlyInsightsRequest
-from models.MonthlyInsightsResponse import MonthlyInsightsContent
-from agents.agent_factory import create_agent_with_prompt_cache, create_azure_openai_model
+from models.monthly_insights_request import MonthlyInsightsRequest
+from models.monthly_insights_response import MonthlyInsightsContent
+from factories.agent_factory import create_agent_with_prompt_cache, create_azure_openai_model
 from agents.prompts import PromptService
 from services.protocols.prompt_service import PromptServiceProtocol
 
@@ -26,22 +26,21 @@ class MonthlyInsightsAgent:
             tools=tools,
             system_prompt=self.prompt_service.get_monthly_insights_system_prompt(),
             response_format=MonthlyInsightsContent,
+            recursion_limit=12,
         )
         result = await agent.ainvoke(
             {
                 "messages": [
                     {
                         "role": "user",
-                        "content": (
-                            f"Analyze transactions for {request.year}-{request.month:02d}. "
-                            f"Retrieve the selected month and {request.lookback_months} "
-                            "preceding complete months using the monthly transaction context tool. "
-                            "Return evidence-based insight cards in the required schema."
+                        "content": self.prompt_service.get_monthly_insights_user_prompt(
+                            request.year,
+                            request.month,
+                            request.lookback_months,
                         ),
                     }
                 ]
             },
-            config={"recursion_limit": 12},
         )
 
         context_tool_messages = [

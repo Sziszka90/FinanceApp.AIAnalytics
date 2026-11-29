@@ -1,4 +1,4 @@
-from models.PdfStatement import PdfStatement
+from models.pdf_statement import PdfStatement
 
 
 def statement_summary(statement: PdfStatement) -> str:

@@ -1,24 +1,15 @@
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
-
 from langchain.tools import tool
 from langchain_core.tools import BaseTool
 
-from models.PdfStatement import PdfStatement
-from services.pdf.formatting import statement_summary
-from services.pdf.validator import PdfStatementValidationError, validate_statement_for_import
+from agents.models.pdf_repair_state import PdfRepairState
+from services.pdf.helpers.formatting import statement_summary
+from services.pdf.helpers.validator import (
+    PdfStatementValidationError,
+    validate_statement_for_import,
+)
 
 
-@dataclass
-class PdfRepairState:
-    latest_issues: list[str]
-    max_attempts: int
-    reextract: Callable[[str, str], Awaitable[PdfStatement]]
-    attempts: int = 0
-    accepted_statement: PdfStatement | None = None
-
-
-def create_pdf_retry_tool(state: PdfRepairState) -> BaseTool:
+def create_pdf_extraction_validator_tool(state: PdfRepairState) -> BaseTool:
     @tool
     async def retry_pdf_extraction(repair_focus: str) -> str:
         """Re-read the original PDF, apply validation feedback, and validate the result."""

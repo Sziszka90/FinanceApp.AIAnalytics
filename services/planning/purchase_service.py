@@ -9,7 +9,7 @@ from langchain.mcp import MCPAdapter
 
 from agents.purchase_planning_agent import PurchasePlanningAgent
 from config.settings import get_settings
-from models.PurchasePlan import PurchasePlanRequest, PurchasePlanResponse
+from models.purchase_plan import PurchasePlanRequest, PurchasePlanResponse
 
 
 LOGGER = logging.getLogger(__name__)
@@ -50,31 +50,35 @@ class PurchasePlanningService:
 
         try:
             client = Client(settings.mcp_api_base_url, auth=access_token)
-            async with client:
-                tool_result = await client.call_tool('get_purchase_planning_context',
-                    {'price': request.price, 'currency': request.currency})
-                if tool_result.is_error:
-                    raise ValueError('Planning context tool failed')
-                context = tool_result.structured_content
-                if not isinstance(context, dict) and hasattr(tool_result.data, 'model_dump'):
-                    context = tool_result.data.model_dump(mode='json', by_alias=True)
-                if isinstance(context, dict) and 'result' in context:
-                    context = context['result']
-                if not isinstance(context, dict):
-                    raise ValueError('Planning context was empty')
-                response = self._calculate(request, context, today)
-                try:
-                    async with MCPAdapter(client) as adapter:
-                        tools = [tool for tool in await adapter.list_tools()
-                                 if tool.name == 'get_purchase_planning_context']
-                        if tools:
-                            proposed = await PurchasePlanningAgent().explain(
-                                request.item, request.price, request.currency,
-                                request.purchase_date.isoformat(), tools)
-                            response.explanation = proposed.explanation
-                except Exception:
-                    LOGGER.exception('Optional purchase estimate explanation failed')
-                return response
+            async with MCPAdapter(client) as adapter:
+                tools = [tool for tool in await adapter.list_tools()
+                         if tool.name == 'get_purchase_planning_context']
+                if not tools:
+                    raise ValueError('Planning context tool is unavailable')
+                assessment, context = await PurchasePlanningAgent().assess(
+                    item=request.item,
+                    price=request.price,
+                    currency=request.currency,
+                    purchase_date=request.purchase_date.isoformat(),
+                    tools=tools,
+                )
+            response = self._calculate(request, context, today)
+            reserve = money(Decimal(str(assessment.recommended_reserve)))
+            response.recommended_reserve = reserve
+            response.can_buy = response.estimated_balance_after_purchase >= reserve
+            response.explanation = assessment.explanation
+            if not response.can_buy and response.typical_monthly_surplus > 0:
+                months_to_reserve = (
+                    Decimal(str(reserve - response.estimated_balance_after_purchase))
+                    / Decimal(str(response.typical_monthly_surplus))
+                )
+                response.additional_saving_months = int(
+                    months_to_reserve.to_integral_value(rounding=ROUND_CEILING)
+                )
+                response.earliest_affordable_date = add_months(
+                    request.purchase_date, response.additional_saving_months
+                )
+            return response
         except HTTPException:
             raise
         except Exception as error:
@@ -102,9 +106,9 @@ class PurchasePlanningService:
         after = before - converted_price
         saving_months = None
         affordable = None
-        if converted_price > now_balance and surplus > 0:
-            saving_months = int(((converted_price - now_balance) / surplus).to_integral_value(rounding=ROUND_CEILING))
-            affordable = add_months(today, saving_months)
+        if after < 0 and surplus > 0:
+            saving_months = int((-after / surplus).to_integral_value(rounding=ROUND_CEILING))
+            affordable = add_months(request.purchase_date, saving_months)
         age = (today - balance_as_of).days
         qualification = (f'Balance and transaction history are as of {balance_as_of.isoformat()} '
             f'({age} days old). Later activity is projected from {count} recorded months; '
@@ -119,7 +123,8 @@ class PurchasePlanningService:
             estimated_balance_now=money(now_balance),
             estimated_balance_before_purchase=money(before),
             estimated_balance_after_purchase=money(after),
-            can_buy=after >= 0,
+            recommended_reserve=0.0,
+            can_buy=False,
             typical_monthly_income=money(income / count),
             typical_monthly_spending=money(spending / count),
             typical_monthly_surplus=money(surplus),

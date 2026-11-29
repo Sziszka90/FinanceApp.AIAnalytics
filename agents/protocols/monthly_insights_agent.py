@@ -2,8 +2,8 @@ from typing import Protocol
 
 from langchain_core.tools import BaseTool
 
-from models.MonthlyInsightsRequest import MonthlyInsightsRequest
-from models.MonthlyInsightsResponse import MonthlyInsightsContent
+from models.monthly_insights_request import MonthlyInsightsRequest
+from models.monthly_insights_response import MonthlyInsightsContent
 
 
 class MonthlyInsightsAgentProtocol(Protocol):

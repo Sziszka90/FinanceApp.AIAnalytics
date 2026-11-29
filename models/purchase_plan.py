@@ -10,13 +10,14 @@ def camel(name: str) -> str:
 
 class PurchasePlanRequest(BaseModel):
     item: str = Field(min_length=1, max_length=120)
-    price: float = Field(gt=0, le=1_000_000)
+    price: float = Field(gt=0, le=999_999_999)
     currency: str = Field(pattern='^(EUR|USD|GBP|HUF)$')
     purchase_date: date
     model_config = ConfigDict(alias_generator=camel, populate_by_name=True)
 
 
-class PurchasePlanExplanation(BaseModel):
+class PurchasePlanAssessment(BaseModel):
+    recommended_reserve: float = Field(ge=0)
     explanation: str = Field(min_length=1, max_length=500)
 
 class PurchasePlanResponse(BaseModel):
@@ -32,6 +33,7 @@ class PurchasePlanResponse(BaseModel):
     estimated_balance_now: float
     estimated_balance_before_purchase: float
     estimated_balance_after_purchase: float
+    recommended_reserve: float
     can_buy: bool
     typical_monthly_income: float
     typical_monthly_spending: float

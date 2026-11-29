@@ -1,6 +1,6 @@
 from clients.protocols.rabbit_mq_client import RabbitMqClientProtocol
-from clients.RabbitMqClient import RabbitMqClient
-from services.LoggerService import LoggerService
+from clients.rabbit_mq_client import RabbitMqClient
+from services.logger_service import LoggerService
 
 
 _rabbitmq_client: RabbitMqClientProtocol | None = None

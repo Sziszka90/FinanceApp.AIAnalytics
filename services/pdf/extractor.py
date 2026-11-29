@@ -1,8 +1,8 @@
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from agents.agent_factory import PROMPT_CACHE_KEY, create_azure_openai_responses_model
+from factories.agent_factory import PROMPT_CACHE_KEY, create_azure_openai_responses_model
 from config.settings import get_settings
-from models.PdfStatement import PdfStatement, STATEMENT_SCHEMA
+from models.pdf_statement import PdfStatement, STATEMENT_SCHEMA
 from services.protocols.prompt_service import PromptServiceProtocol
 
 

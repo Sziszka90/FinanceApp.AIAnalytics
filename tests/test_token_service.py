@@ -4,7 +4,7 @@ import pytest
 from fastapi import HTTPException
 
 from config.settings import load_settings
-from services.TokenService import TokenService
+from services.token_service import TokenService
 
 
 def test_token_service_accepts_a_valid_bearer_token(monkeypatch: pytest.MonkeyPatch) -> None:

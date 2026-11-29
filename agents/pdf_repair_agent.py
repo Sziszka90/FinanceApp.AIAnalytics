@@ -1,16 +1,17 @@
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from models.PdfStatement import PdfStatement
-from agents.agent_factory import create_agent_with_prompt_cache, create_azure_openai_model
-from agents.tools.pdf_retry import PdfRepairState, create_pdf_retry_tool
+from factories.agent_factory import create_agent_with_prompt_cache, create_azure_openai_model
+from agents.models.pdf_repair_state import PdfRepairState
 from agents.prompts import PromptService
-from services.pdf.formatting import statement_summary
-from services.pdf.validator import PdfStatementValidationError
+from agents.tools.pdf_extraction_validator import create_pdf_extraction_validator_tool
+from models.pdf_statement import PdfStatement
+from services.pdf.helpers.formatting import statement_summary
+from services.pdf.helpers.validator import PdfStatementValidationError
 from services.protocols.prompt_service import PromptServiceProtocol
 
 
-MAX_PDF_REPAIR_ATTEMPTS = 2
+MAX_PDF_REPAIR_ATTEMPTS = 3
 
 
 class PdfStatementRepairAgent:
@@ -41,7 +42,7 @@ class PdfStatementRepairAgent:
         )
         agent = create_agent_with_prompt_cache(
             model=self.model,
-            tools=[create_pdf_retry_tool(state)],
+            tools=[create_pdf_extraction_validator_tool(state)],
             system_prompt=self.prompt_service.get_pdf_repair_system_prompt(),
         )
 
@@ -50,19 +51,13 @@ class PdfStatementRepairAgent:
                 "messages": [
                     {
                         "role": "user",
-                        "content": (
-                            "The extracted statement failed deterministic validation.\n"
-                            f"Validation issues: {validation_feedback}\n"
-                            "Current extracted statement: "
-                            f"{statement_summary(statement)}\n"
-                            "Inspect the discrepancies and make a targeted repair attempt if "
-                            "appropriate. The tool will return the result of validating each "
-                            "new extraction."
+                        "content": self.prompt_service.get_pdf_repair_user_prompt(
+                            validation_feedback,
+                            statement_summary(statement),
                         ),
                     }
                 ]
             },
-            config={"recursion_limit": 8},
         )
 
         if state.accepted_statement is not None:

@@ -6,12 +6,15 @@ from aio_pika.abc import AbstractIncomingMessage
 from pydantic import ValidationError
 
 from clients.protocols.rabbit_mq_client import RabbitMqClientProtocol
-from models.PdfImportJob import PdfImportJob
-from models.PdfStatement import PdfStatement
+from models.pdf_import_job import PdfImportJob
+from models.pdf_statement import PdfStatement
 from agents.pdf_repair_agent import PdfStatementRepairAgent
 from services.pdf.extractor import PdfStatementExtractor
-from services.pdf.formatting import statement_data
-from services.pdf.validator import PdfStatementValidationError, validate_statement_for_import
+from services.pdf.helpers.formatting import statement_data
+from services.pdf.helpers.validator import (
+    PdfStatementValidationError,
+    validate_statement_for_import,
+)
 from services.protocols.prompt_service import PromptServiceProtocol
 
 

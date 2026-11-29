@@ -4,9 +4,9 @@ from aio_pika.abc import AbstractIncomingMessage
 from pydantic import ValidationError
 
 from clients.protocols.rabbit_mq_client import RabbitMqClientProtocol
-from models.MatchTransactionJob import MatchTransactionJob
-from models.MatchTransactionResponse import MatchTransactionResponse
-from models.Message import Message
+from models.match_transaction_job import MatchTransactionJob
+from models.match_transaction_response import MatchTransactionResponse
+from models.message import Message
 from agents.transaction_matching_agent import TransactionMatchingAgent
 from agents.prompts import PromptService
 

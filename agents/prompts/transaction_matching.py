@@ -2,7 +2,7 @@ import json
 
 from langchain_core.output_parsers import PydanticOutputParser
 
-from models.MatchTransactionResponse import MatchTransactionResponse
+from models.match_transaction_response import MatchTransactionResponse
 
 
 def build_transaction_matching_prompt(
@@ -35,5 +35,7 @@ def build_transaction_matching_prompt(
     general merchant knowledge.
 
     Return exactly one group for every transaction, using the transaction name as the key and an existing
-    group name as the value. Respond in this format: {parser.get_format_instructions()}
+    group name as the value. Before your final response, call `validate_transaction_matches` with your
+    proposed mapping. If validation fails, correct the mapping and try again. Return only a mapping that
+    passed validation, in this format: {parser.get_format_instructions()}
     """

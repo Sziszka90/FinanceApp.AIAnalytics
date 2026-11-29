@@ -15,3 +15,12 @@ supports them. Return no cards when the selected month has no transactions or th
 useful finding. Do not invent amounts, dates, merchants, causes, or trends. Use the source transaction
 IDs in `transactionIds`; include only IDs that support the card. Avoid generic budgeting advice and
 do not give investment, tax, legal, or credit advice."""
+
+
+def build_monthly_insights_user_prompt(year: int, month: int, lookback_months: int) -> str:
+    return (
+        f"Analyze transactions for {year}-{month:02d}. "
+        f"Retrieve the selected month and {lookback_months} "
+        "preceding complete months using the monthly transaction context tool. "
+        "Return evidence-based insight cards in the required schema."
+    )

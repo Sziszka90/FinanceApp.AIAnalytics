@@ -1,13 +1,17 @@
-from typing import Any
+from pydantic import BaseModel
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import InputAgentState, OutputAgentState
+from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import SystemMessage
+from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
 from langchain_openai import AzureChatOpenAI, ChatOpenAI
 
 from config.settings import get_settings
 
 PROMPT_CACHE_KEY = "financeapp-ai-analytics"
+DEFAULT_AGENT_RECURSION_LIMIT = 8
 
 
 def validate_azure_openai_configuration() -> None:
@@ -25,12 +29,14 @@ def validate_azure_openai_configuration() -> None:
 
 
 def create_azure_openai_model() -> AzureChatOpenAI:
+    """Create a Chat Completions client for conversational text and agent calls."""
     settings = get_settings()
     validate_azure_openai_configuration()
     api_key = settings.azure_openai_api_key or settings.openai_api_key
     endpoint = settings.azure_openai_endpoint
     deployment_name = settings.azure_openai_deployment_name
-    assert api_key is not None and endpoint is not None and deployment_name is not None
+    if api_key is None or endpoint is None or deployment_name is None:
+        raise ValueError("Azure OpenAI endpoint, API key, and deployment name are required")
 
     return AzureChatOpenAI(
         azure_endpoint=endpoint.rstrip("/"),
@@ -42,6 +48,7 @@ def create_azure_openai_model() -> AzureChatOpenAI:
 
 
 def create_azure_openai_responses_model(deployment_name: str | None = None) -> ChatOpenAI:
+    """Create a Responses API client for direct PDF and other supported file inputs."""
     settings = get_settings()
     validate_azure_openai_configuration()
     api_key = settings.azure_openai_api_key or settings.openai_api_key
@@ -51,7 +58,8 @@ def create_azure_openai_responses_model(deployment_name: str | None = None) -> C
         or settings.azure_openai_pdf_deployment_name
         or settings.azure_openai_deployment_name
     )
-    assert api_key is not None and endpoint is not None and deployment is not None
+    if api_key is None or endpoint is None or deployment is None:
+        raise ValueError("Azure OpenAI endpoint, API key, and deployment name are required")
 
     base_url = endpoint.rstrip("/")
     if not base_url.endswith("/openai/v1"):
@@ -67,12 +75,13 @@ def create_azure_openai_responses_model(deployment_name: str | None = None) -> C
 
 def create_agent_with_prompt_cache(
     *,
-    model: Any,
+    model: BaseChatModel,
     tools: list[BaseTool],
     system_prompt: str,
-    response_format: Any = None,
-) -> Any:
-    """Create a new agent and mark its system prompt for provider prompt caching."""
+    response_format: type[BaseModel] | None = None,
+    recursion_limit: int = DEFAULT_AGENT_RECURSION_LIMIT,
+) -> Runnable[InputAgentState, OutputAgentState[BaseModel]]:
+    """Create a cached-prompt agent with a default graph step limit."""
     cacheable_system_prompt = SystemMessage(
         content=[
             {
@@ -82,9 +91,10 @@ def create_agent_with_prompt_cache(
             }
         ]
     )
-    return create_agent(
+    agent = create_agent(
         model=model.bind(prompt_cache_key=PROMPT_CACHE_KEY),
         tools=tools,
         system_prompt=cacheable_system_prompt,
         response_format=response_format,
     )
+    return agent.with_config({"recursion_limit": recursion_limit})

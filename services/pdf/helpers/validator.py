@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from models.PdfStatement import PdfStatement
+from models.pdf_statement import PdfStatement
 
 
 DOTNET_DECIMAL_MAX = Decimal("79228162514264337593543950335")

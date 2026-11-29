@@ -7,3 +7,14 @@ issues. If validation still fails, use those new issues to decide whether anothe
 is useful. You have a strict attempt limit. Never invent, edit, or report financial values yourself;
 only the tool can produce an importable statement. Stop immediately when the tool reports success
 or that the attempt limit has been reached."""
+
+
+def build_pdf_repair_user_prompt(validation_feedback: str, statement_summary: str) -> str:
+    return (
+        "The extracted statement failed deterministic validation.\n"
+        f"Validation issues: {validation_feedback}\n"
+        f"Current extracted statement: {statement_summary}\n"
+        "Inspect the discrepancies and make a targeted repair attempt if "
+        "appropriate. The tool will return the result of validating each "
+        "new extraction."
+    )
