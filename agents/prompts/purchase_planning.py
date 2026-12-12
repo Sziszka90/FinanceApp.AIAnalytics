@@ -1,24 +1,12 @@
 PURCHASE_PLANNING_SYSTEM_PROMPT = (
-    "Call get_purchase_planning_context exactly once before assessing the purchase. "
-    "Use the returned balance, balance date, converted purchase price, history period, "
-    "and transactions to assess affordability for the requested purchase date. Calculate "
-    "typical monthly income, spending, and surplus from the transactions and estimate "
-    "the post-purchase balance. Then choose a recommended minimum reserve in the user's "
-    "base currency. Do not use a fixed percentage or fixed number of months: consider "
-    "income regularity, monthly surplus, spending level, and the cash that would remain. "
-    "A consistently high surplus may justify a smaller reserve; low, negative, or "
-    "irregular surplus calls for preserving more cash. Never recommend spending the "
-    "entire remaining balance. Do not invent facts. If history is sparse or uncertain, "
-    "be more cautious and say why. Return a non-negative reserve amount and one concise "
-    "explanation grounded in the tool data."
+    "Explain this completed purchase estimate in plain language in one or two sentences. "
+    "Use the given affordability decision and compare the estimated post-purchase balance "
+    "with the minimum the user wants to keep. If there is a shortfall, explain how much "
+    "more the user needs and how long it may take at the estimated monthly savings rate, "
+    "when available. Use the supplied currency and figures. Treat future values as estimates. "
+    "Do not recalculate figures, choose a different target, or give additional financial advice."
 )
 
 
-def build_purchase_planning_user_prompt(
-    item: str, price: float, currency: str, purchase_date: str
-) -> str:
-    return (
-        f"Assess buying {item} for {price:.2f} {currency} on {purchase_date}. "
-        "Use the planning context tool to retrieve my account balance and recent "
-        "transactions, then assess how much I should keep in savings."
-    )
+def build_purchase_planning_user_prompt(summary: str) -> str:
+    return f"Explain this purchase estimate:\n{summary}"

@@ -1,6 +1,7 @@
 from datetime import date
+from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 
 def camel(name: str) -> str:
@@ -13,12 +14,16 @@ class PurchasePlanRequest(BaseModel):
     price: float = Field(gt=0, le=999_999_999_999.99)
     currency: str = Field(pattern='^(EUR|USD|GBP|HUF)$')
     purchase_date: date
+    minimum_balance: Decimal = Field(
+        default=Decimal("0"), ge=0, le=Decimal("999999999999.99"), decimal_places=2
+    )
     model_config = ConfigDict(alias_generator=camel, populate_by_name=True)
 
 
-class PurchasePlanAssessment(BaseModel):
-    recommended_reserve: float = Field(ge=0)
+class PurchasePlanExplanation(BaseModel):
     explanation: str = Field(min_length=1, max_length=500)
+    model_config = ConfigDict(str_strip_whitespace=True)
+
 
 class PurchasePlanResponse(BaseModel):
     item: str
@@ -33,13 +38,20 @@ class PurchasePlanResponse(BaseModel):
     estimated_balance_now: float
     estimated_balance_before_purchase: float
     estimated_balance_after_purchase: float
-    recommended_reserve: float
+    minimum_balance: float
     can_buy: bool
     typical_monthly_income: float
     typical_monthly_spending: float
     typical_monthly_surplus: float
+    additional_savings_needed: float
     additional_saving_months: int | None
     earliest_affordable_date: date | None
     qualification: str
     explanation: str
     model_config = ConfigDict(alias_generator=camel, populate_by_name=True)
+
+    @computed_field(alias="recommendedReserve")  # type: ignore[prop-decorator]
+    @property
+    def recommended_reserve(self) -> float:
+        """Keep older clients compatible with the purchase plan response."""
+        return self.minimum_balance

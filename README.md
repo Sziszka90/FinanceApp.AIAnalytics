@@ -50,6 +50,8 @@ Content-Type: application/json
 
 Configure `MCP_API_BASE_URL` with the backend MCP endpoint URL, including `/api/v1/mcp`. For local development, use `http://localhost:65029/api/v1/mcp`; AppHost sets this automatically. Producers publish directly to named queues through RabbitMQ's default exchange; there are no custom exchanges or bindings. `/wakeup` is a liveness endpoint.
 
+For purchase planning, `POST /aianalytics/purchase-plan` receives the original price and currency and a `minimumBalance` in the user's account currency. Requests without `minimumBalance` use zero. The service retrieves the financial context, calculates the projected balance and estimated monthly savings, and estimates any shortfall and extra saving time. The model explains the calculated result, and a plain-language estimate is available if the model call fails.
+
 ## Code layout
 
 - `factories/agent_factory.py` creates Azure model clients and LangChain agents with prompt caching settings.

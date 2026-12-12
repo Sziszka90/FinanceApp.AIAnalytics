@@ -55,7 +55,5 @@ class PromptService(PromptServiceProtocol):
     def get_purchase_planning_system_prompt(self) -> str:
         return PURCHASE_PLANNING_SYSTEM_PROMPT
 
-    def get_purchase_planning_user_prompt(
-        self, item: str, price: float, currency: str, purchase_date: str
-    ) -> str:
-        return build_purchase_planning_user_prompt(item, price, currency, purchase_date)
+    def get_purchase_planning_user_prompt(self, summary: str) -> str:
+        return build_purchase_planning_user_prompt(summary)
