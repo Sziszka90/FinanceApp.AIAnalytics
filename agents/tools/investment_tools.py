@@ -171,4 +171,4 @@ def create_investment_tools(job: InvestmentAnalysisJob):
 
 def _filing_url(cik: str, accession_number: str, document: str) -> str:
     accession_path = accession_number.replace("-", "")
-    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession_path}/{document}"\n
+    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession_path}/{document}"

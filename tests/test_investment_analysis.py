@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from agents.tools.investment_evidence import collect_tool_evidence, validate_report_evidence
-from agents.tools.investment_metrics import aligned_returns, price_return, risk_metrics
+from agents.tools.helpers.investment_evidence import collect_tool_evidence, validate_report_evidence
+from agents.tools.helpers.investment_metrics import aligned_returns, price_return, risk_metrics
 from models.investment_analysis import PricePoint
 from models.investment_analysis import InvestmentAnalysisJob
 from agents.investment_analysis_graph import build_graph
