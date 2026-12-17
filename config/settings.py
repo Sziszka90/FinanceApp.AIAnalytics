@@ -18,6 +18,11 @@ SECRET_ENVIRONMENT_MAPPING: Final = {
     "ai-analytics-api-token": "API_TOKEN",
     "openai-api-key": "OPENAI_API_KEY",
     "rabbitmq-password": "RABBITMQ_PASS",
+    "cache-connection-string": "REDIS_URL",
+}
+
+OPTIONAL_SECRET_ENVIRONMENT_MAPPING: Final = {
+    "massive-api-key": "MASSIVE_API_KEY",
 }
 
 
@@ -37,6 +42,9 @@ class Settings:
     rabbitmq_port: int = 5672
     rabbitmq_user: str = "guest"
     rabbitmq_pass: str = "guest"
+    redis_url: str | None = None
+    sec_user_agent: str | None = None
+    massive_api_key: str | None = None
 
     @classmethod
     def from_mapping(cls, values: dict[str, str | None]) -> "Settings":
@@ -66,6 +74,9 @@ class Settings:
             rabbitmq_port=rabbitmq_port,
             rabbitmq_user=values.get("RABBITMQ_USER") or "guest",
             rabbitmq_pass=values.get("RABBITMQ_PASS") or "guest",
+            redis_url=normalize_redis_connection_string(values["REDIS_URL"]) if values.get("REDIS_URL") else None,
+            sec_user_agent=values.get("SEC_USER_AGENT"),
+            massive_api_key=values.get("MASSIVE_API_KEY"),
         )
 
 
@@ -111,6 +122,9 @@ def _load_key_vault_secrets(
             explicit_value = explicit_value or bool(explicit_values.get("AZURE_OPENAI_API_KEY"))
         if not explicit_value:
             requested_secrets.append((secret_name, environment_name))
+    for secret_name, environment_name in OPTIONAL_SECRET_ENVIRONMENT_MAPPING.items():
+        if not explicit_values.get(environment_name):
+            requested_secrets.append((secret_name, environment_name))
 
     if not requested_secrets:
         return {}
@@ -123,14 +137,41 @@ def _load_key_vault_secrets(
         try:
             secret_value = client.get_secret(secret_name).value
         except Exception as error:
+            if secret_name in OPTIONAL_SECRET_ENVIRONMENT_MAPPING:
+                logger.info("Optional Key Vault secret '%s' is not configured", secret_name)
+                continue
             raise RuntimeError(
                 f"Unable to load Key Vault secret '{secret_name}' from {KEY_VAULT_URI_ENV}"
             ) from error
 
         if secret_value is None:
+            if secret_name in OPTIONAL_SECRET_ENVIRONMENT_MAPPING:
+                continue
             raise RuntimeError(
                 f"Key Vault secret '{secret_name}' from {KEY_VAULT_URI_ENV} has no value"
             )
         secrets[environment_name] = secret_value
 
     return secrets
+
+
+def normalize_redis_connection_string(connection: str) -> str:
+    """Accept Redis URLs or the StackExchange.Redis host,port,password,ssl format."""
+    if connection.startswith(("redis://", "rediss://")):
+        return connection
+    from urllib.parse import quote
+
+    parts = [part.strip() for part in connection.replace(";", ",").split(",") if part.strip()]
+    if not parts:
+        raise ValueError("REDIS_URL cannot be empty")
+    host_port = parts[0]
+    options = dict(part.split("=", 1) for part in parts[1:] if "=" in part)
+    host, _, port = host_port.partition(":")
+    port = port or "6379"
+    scheme = "rediss" if options.get("ssl", "false").lower() in {"true", "1"} else "redis"
+    username = options.get("user")
+    password = options.get("password")
+    auth = ""
+    if password:
+        auth = f"{quote(username)}:{quote(password)}@" if username else f":{quote(password)}@"
+    return f"{scheme}://{auth}{host}:{port}/0"

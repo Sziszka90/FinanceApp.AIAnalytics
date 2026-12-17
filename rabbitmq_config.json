@@ -5,6 +5,9 @@
     "DeadLetterQueue": "financeapp.transactions.match.requests.dead",
     "PdfRequestQueue": "financeapp.transactions.pdf.requests",
     "PdfResultQueue": "financeapp.transactions.pdf.results",
-    "PdfDeadLetterQueue": "financeapp.transactions.pdf.requests.dead"
+    "PdfDeadLetterQueue": "financeapp.transactions.pdf.requests.dead",
+    "InvestmentRequestQueue": "financeapp.investments.analysis.requests",
+    "InvestmentResultQueue": "financeapp.investments.analysis.results",
+    "InvestmentDeadLetterQueue": "financeapp.investments.analysis.requests.dead"
   }
 }

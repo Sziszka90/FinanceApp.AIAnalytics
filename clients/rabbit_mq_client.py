@@ -46,6 +46,7 @@ class RabbitMqClient(RabbitMqClientProtocol):
 
                 rabbitmq_settings = self.rabbitmq_config.RabbitMqSettings
                 pdf_request_retry_queue = f"{rabbitmq_settings.PdfRequestQueue}.retry"
+                investment_retry_queue = f"{rabbitmq_settings.InvestmentRequestQueue}.retry"
                 match_result_retry_queue = f"{rabbitmq_settings.ResultQueue}.retry"
                 match_result_dead_letter_queue = f"{rabbitmq_settings.ResultQueue}.dead"
                 queue_names = (
@@ -58,6 +59,10 @@ class RabbitMqClient(RabbitMqClientProtocol):
                     pdf_request_retry_queue,
                     rabbitmq_settings.PdfResultQueue,
                     rabbitmq_settings.PdfDeadLetterQueue,
+                    rabbitmq_settings.InvestmentRequestQueue,
+                    rabbitmq_settings.InvestmentResultQueue,
+                    rabbitmq_settings.InvestmentDeadLetterQueue,
+                    investment_retry_queue,
                 )
                 for queue_name in queue_names:
                     arguments = None
@@ -70,6 +75,17 @@ class RabbitMqClient(RabbitMqClientProtocol):
                         arguments = {
                             "x-dead-letter-exchange": "",
                             "x-dead-letter-routing-key": rabbitmq_settings.PdfDeadLetterQueue,
+                        }
+                    elif queue_name == rabbitmq_settings.InvestmentRequestQueue:
+                        arguments = {
+                            "x-dead-letter-exchange": "",
+                            "x-dead-letter-routing-key": rabbitmq_settings.InvestmentDeadLetterQueue,
+                        }
+                    elif queue_name == investment_retry_queue:
+                        arguments = {
+                            "x-message-ttl": 10000,
+                            "x-dead-letter-exchange": "",
+                            "x-dead-letter-routing-key": rabbitmq_settings.InvestmentRequestQueue,
                         }
                     elif queue_name == pdf_request_retry_queue:
                         arguments = {

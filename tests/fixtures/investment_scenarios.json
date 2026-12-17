@@ -1,0 +1,23 @@
+{
+  "earnings_driven_underperformance": {
+    "dates": ["2026-03-02", "2026-03-03", "2026-03-04"],
+    "instrument_close": [100.0, 98.0, 90.0],
+    "benchmark_close": [100.0, 101.0, 102.0],
+    "evidence": [{"source_id": "8k-earnings", "filed_at": "2026-03-04", "url": "https://www.sec.gov/Archives/edgar/data/example"}],
+    "expected_outlook": "Bearish"
+  },
+  "stock_split": {
+    "dates": ["2026-04-01", "2026-04-02", "2026-04-03"],
+    "instrument_close": [50.0, 50.2, 51.0],
+    "benchmark_close": [100.0, 100.3, 101.0],
+    "corporate_action": {"type": "2-for-1 split", "date": "2026-04-02"},
+    "expected_outlook": "Neutral"
+  },
+  "unknown_catalyst": {
+    "dates": ["2026-05-04", "2026-05-05", "2026-05-06"],
+    "instrument_close": [100.0, 94.0, 88.0],
+    "benchmark_close": [100.0, 100.1, 100.2],
+    "evidence": [],
+    "expected_outlook": "InsufficientEvidence"
+  }
+}

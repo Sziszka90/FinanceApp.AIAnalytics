@@ -22,6 +22,7 @@ from models.monthly_insights_request import MonthlyInsightsRequest
 from models.monthly_insights_response import MonthlyInsightsResponse
 from models.purchase_plan import PurchasePlanRequest, PurchasePlanResponse
 from services.planning.purchase_service import PurchasePlanningService
+from services.investments.analysis_handler import InvestmentAnalysisJobHandler
 
 
 @asynccontextmanager
@@ -46,9 +47,11 @@ async def lifespan(app: FastAPI):
                     PdfStatementRepairAgent(),
                 ).handle,
             )
+            investment_queue = rabbitmq_client.rabbitmq_config.RabbitMqSettings.InvestmentRequestQueue
+            await rabbitmq_client.consume(investment_queue, InvestmentAnalysisJobHandler(rabbitmq_client).handle)
         else:
             LoggerService().warning(
-                "RabbitMQ is disabled; transaction matching and PDF import consumers are not started"
+                "RabbitMQ is disabled; transaction matching, PDF import and investment analysis consumers are not started"
             )
         yield
     # SHUTDOWN
