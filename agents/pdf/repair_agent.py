@@ -2,9 +2,9 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from factories.agent_factory import create_agent_with_prompt_cache, create_azure_openai_model
-from agents.models.pdf_repair_state import PdfRepairState
+from agents.pdf.models.repair_state import PdfRepairState
 from agents.prompts import PromptService
-from agents.tools.pdf_extraction_validator import create_pdf_extraction_validator_tool
+from agents.pdf.tools.extraction_validator import create_pdf_extraction_validator_tool
 from models.pdf_statement import PdfStatement
 from services.pdf.helpers.formatting import statement_summary
 from services.pdf.helpers.validator import PdfStatementValidationError

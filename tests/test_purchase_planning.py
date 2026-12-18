@@ -6,8 +6,8 @@ import pytest
 from mcp.types import CallToolResult
 
 from models.purchase_plan import PurchasePlanRequest
-from services.planning import purchase_service
-from services.planning.purchase_service import PurchasePlanningService
+from services.purchase_planning import service as purchase_service
+from services.purchase_planning.service import PurchasePlanningService
 
 
 def purchase_context(today: date, spending: int = 1700) -> dict:

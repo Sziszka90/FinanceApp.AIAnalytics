@@ -9,7 +9,7 @@ from fastapi import HTTPException, status
 from fastmcp import Client
 from mcp.types import CallToolResult, TextContent
 
-from agents.purchase_planning_agent import PurchasePlanningAgent
+from agents.purchase_planning.agent import PurchasePlanningAgent
 from config.settings import get_settings
 from models.purchase_plan import PurchasePlanRequest, PurchasePlanResponse
 

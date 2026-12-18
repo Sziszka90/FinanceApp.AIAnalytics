@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from clients.protocols.rabbit_mq_client import RabbitMqClientProtocol
 from models.pdf_import_job import PdfImportJob
 from models.pdf_statement import PdfStatement
-from agents.pdf_repair_agent import PdfStatementRepairAgent
+from agents.pdf.repair_agent import PdfStatementRepairAgent
 from services.pdf.extractor import PdfStatementExtractor
 from services.pdf.helpers.formatting import statement_data
 from services.pdf.helpers.validator import (

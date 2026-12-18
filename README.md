@@ -185,9 +185,9 @@ sequenceDiagram
 ## Code layout
 
 - `factories/agent_factory.py` creates Azure model clients and LangChain agents with prompt caching settings.
-- `agents/transaction_matching_agent.py`, `monthly_insights_agent.py`, and `pdf_repair_agent.py` each run one model workflow. PDF extraction validation's callable tool lives in `agents/tools/pdf_extraction_validator.py`.
-- `services/transaction_matching/transaction_job_handler.py` owns the matching queue message and publishes its result. `services/insights/monthly_service.py` obtains MCP tools and shapes the HTTP response.
-- `services/pdf/` handles PDF queue messages, extraction, formatting, and validation. `agents/prompts/` stores prompts by feature; `agents/prompts/service.py` exposes them through `PromptService`.
+- `agents/` groups model workflows by feature: `monthly_insights/`, `purchase_planning/`, `transaction_matching/`, `pdf/`, and `investments/`. Feature-specific tools and state models live with their agent.
+- `services/` groups application workflows by the same features. Queue handlers adapt RabbitMQ messages; feature services coordinate request handling and response shaping. Shared services such as logging and prompt loading remain at the package root.
+- `agents/prompts/` stores prompts by feature; `agents/prompts/service.py` exposes them through `PromptService`.
 
 ## Run locally
 

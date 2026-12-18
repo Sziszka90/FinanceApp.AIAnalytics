@@ -5,7 +5,7 @@ from fastmcp import Client
 from langchain.mcp import MCPAdapter
 from langchain_core.tools import BaseTool
 
-from agents.protocols.monthly_insights_agent import MonthlyInsightsAgentProtocol
+from agents.monthly_insights.protocol import MonthlyInsightsAgentProtocol
 from config.settings import get_settings
 from models.monthly_insights_request import MonthlyInsightsRequest
 from models.monthly_insights_response import MonthlyInsightsResponse

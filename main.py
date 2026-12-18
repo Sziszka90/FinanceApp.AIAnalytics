@@ -12,16 +12,16 @@ from dependencies.global_exception_handler import global_exception_handler
 from di.dependencies import get_rabbitmq_client
 from services.transaction_matching.transaction_job_handler import TransactionJobHandler
 from services.pdf.import_handler import PdfImportJobHandler
-from agents.pdf_repair_agent import PdfStatementRepairAgent
+from agents.pdf.repair_agent import PdfStatementRepairAgent
 from agents.prompts import PromptService
 from factories.agent_factory import validate_azure_openai_configuration
-from agents.monthly_insights_agent import MonthlyInsightsAgent
+from agents.monthly_insights.agent import MonthlyInsightsAgent
 from services.logger_service import LoggerService
-from services.insights.monthly_service import MonthlyInsightsService
+from services.monthly_insights.service import MonthlyInsightsService
 from models.monthly_insights_request import MonthlyInsightsRequest
 from models.monthly_insights_response import MonthlyInsightsResponse
 from models.purchase_plan import PurchasePlanRequest, PurchasePlanResponse
-from services.planning.purchase_service import PurchasePlanningService
+from services.purchase_planning.service import PurchasePlanningService
 from services.investments.analysis_handler import InvestmentAnalysisJobHandler
 
 

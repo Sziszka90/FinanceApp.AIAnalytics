@@ -1,8 +1,8 @@
 from models.chat_message import ChatMessage, ChatMessages
 from models.match_transaction_response import MatchTransactionResponse
 from factories.agent_factory import create_agent_with_prompt_cache, create_azure_openai_model
-from agents.models.transaction_match_validation_state import TransactionMatchValidationState
-from agents.tools.transaction_match_validation import create_transaction_match_validation_tool
+from agents.transaction_matching.models.validation_state import TransactionMatchValidationState
+from agents.transaction_matching.tools.validation import create_transaction_match_validation_tool
 
 
 class TransactionMatchingAgent:

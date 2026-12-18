@@ -7,7 +7,7 @@ from clients.protocols.rabbit_mq_client import RabbitMqClientProtocol
 from models.match_transaction_job import MatchTransactionJob
 from models.match_transaction_response import MatchTransactionResponse
 from models.message import Message
-from agents.transaction_matching_agent import TransactionMatchingAgent
+from agents.transaction_matching.agent import TransactionMatchingAgent
 from agents.prompts import PromptService
 
 

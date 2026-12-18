@@ -9,7 +9,7 @@ from aio_pika.abc import AbstractIncomingMessage
 from pydantic import ValidationError
 from redis.asyncio import Redis
 
-from agents.investment_analysis_graph import run_investment_analysis
+from agents.investments.analysis_graph import run_investment_analysis
 from clients.protocols.rabbit_mq_client import RabbitMqClientProtocol
 from config.settings import get_settings
 from models.investment_analysis import InvestmentAnalysisJob

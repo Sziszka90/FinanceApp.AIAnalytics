@@ -1,7 +1,7 @@
 from langchain.tools import tool
 from langchain_core.tools import BaseTool
 
-from agents.models.transaction_match_validation_state import TransactionMatchValidationState
+from agents.transaction_matching.models.validation_state import TransactionMatchValidationState
 
 
 def create_transaction_match_validation_tool(

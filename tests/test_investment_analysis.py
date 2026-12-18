@@ -6,11 +6,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from agents.tools.helpers.investment_evidence import collect_tool_evidence, validate_report_evidence
-from agents.tools.helpers.investment_metrics import aligned_returns, price_return, risk_metrics
+from agents.investments.tools.helpers.evidence import collect_tool_evidence, validate_report_evidence
+from agents.investments.tools.helpers.metrics import aligned_returns, price_return, risk_metrics
 from models.investment_analysis import PricePoint
 from models.investment_analysis import InvestmentAnalysisJob
-from agents.investment_analysis_graph import build_graph
+from agents.investments.analysis_graph import build_graph
 
 SCENARIOS = json.loads((Path(__file__).parent / "fixtures" / "investment_scenarios.json").read_text())
 
@@ -67,7 +67,7 @@ def test_risk_metrics_are_deterministic() -> None:
 
 @pytest.mark.asyncio
 async def test_graph_searches_both_sources_and_reports_unavailable(monkeypatch) -> None:
-    import agents.investment_analysis_graph as graph
+    import agents.investments.analysis_graph as graph
 
     news = SimpleNamespace(name="get_company_news", ainvoke=AsyncMock(side_effect=RuntimeError("offline")))
     filings = SimpleNamespace(name="get_company_filings", ainvoke=AsyncMock(return_value=[]))

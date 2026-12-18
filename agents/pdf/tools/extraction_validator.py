@@ -1,7 +1,7 @@
 from langchain.tools import tool
 from langchain_core.tools import BaseTool
 
-from agents.models.pdf_repair_state import PdfRepairState
+from agents.pdf.models.repair_state import PdfRepairState
 from services.pdf.helpers.formatting import statement_summary
 from services.pdf.helpers.validator import (
     PdfStatementValidationError,
